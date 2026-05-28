@@ -459,6 +459,72 @@
   body.exporting .break-cell { width: 100px !important; }
   body.exporting .break-cell .cell-text { font-size: 14px; line-height: 1.25; }
   body.exporting .school-name { font-size: 30px !important; }
+
+  /* ---------- Mobile / tablet ---------- */
+  @media (max-width: 768px) {
+    body { padding: 14px 12px 40px; }
+
+    .toolbar {
+      padding: 10px 12px;
+      gap: 10px;
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .toolbar-left, .toolbar-right {
+      width: 100%;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .theme-label { font-size: 11px; }
+    .swatch { width: 26px; height: 26px; }
+    .btn { padding: 9px 14px; font-size: 13px; }
+
+    .sheet { padding: 18px 14px; box-shadow: 0 4px 0 var(--accent-soft); }
+
+    /* Stack header: class, school, teacher each on their own row */
+    .header { flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+    .header-left, .header-center, .header-right { width: 100%; max-width: none; min-width: 0; text-align: center; }
+    .class-box { display: inline-block; text-align: left; }
+    .teacher-line { text-align: center; }
+    .teacher-line .label, .teacher-line .editable { text-align: center; }
+    .teacher-line .editable { min-width: 0; }
+
+    .school-name { font-size: 22px; line-height: 1.15; }
+
+    /* Hint becomes smaller and tighter */
+    .hint { font-size: 11px; line-height: 1.4; }
+
+    /* Table: keep horizontal scroll, but slim down so more fits per screen */
+    table.timetable { min-width: 780px; font-size: 13px; }
+    table.timetable th, table.timetable td { padding: 6px 6px; }
+    .row-timings th { min-width: 80px; }
+    .row-periods th { font-size: 16px; }
+    td.day-cell { min-width: 124px; font-size: 12px; padding-right: 30px; }
+    td.day-cell .row-controls { right: 4px; }
+    td.day-cell .row-controls button { width: 20px; height: 20px; font-size: 10px; }
+    td.entry-cell { min-width: 80px; height: 40px; }
+    td.entry-cell .cell-text { font-size: 13px; }
+
+    /* Tap-friendly control buttons */
+    .col-controls button, .row-controls button, .icon-btn { width: 24px; height: 24px; font-size: 12px; }
+  }
+
+  /* ---------- Phone (narrow) ---------- */
+  @media (max-width: 480px) {
+    body { padding: 10px 8px 30px; }
+    .sheet { padding: 14px 10px; border-radius: 10px; }
+    .toolbar { padding: 10px; border-radius: 10px; }
+    .toolbar-right .btn { flex: 1 1 calc(50% - 8px); min-width: 0; text-align: center; padding: 10px 8px; }
+    .swatch { width: 24px; height: 24px; }
+    .school-name { font-size: 19px; }
+    .class-box { padding: 8px 12px; }
+    .class-box .editable { font-size: 18px; }
+    .teacher-line .editable { font-size: 15px; }
+    .row-periods th { font-size: 15px; }
+    td.day-cell { min-width: 116px; font-size: 11px; padding-right: 28px; }
+    td.entry-cell { min-width: 72px; }
+  }
 </style>
 </head>
 <body class="theme-bubblegum">
