@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Timetable</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  :root {
+    --bg: #fff7f0;
+    --paper: #ffffff;
+    --ink: #2b2240;
+    --muted: #8a7fa3;
+    --line: #ff8aa3;
+    --accent: #ff5d8f;
+    --accent-soft: #ffe1ec;
+    --break-bg: #fff3a8;
+    --shadow: 0 2px 0 rgba(0,0,0,0.05);
+    --radius: 14px;
+    --font-display: "Fredoka", "Nunito", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-body: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+
+  /* Kid-friendly themes — bright, cheerful palettes */
+  body.theme-bubblegum {
+    --bg: #fff0f6; --paper: #ffffff; --ink: #4a1f3d; --muted: #b07aa3;
+    --line: #ff8aa3; --accent: #ff5d8f; --accent-soft: #ffe1ec; --break-bg: #ffd7e9;
+  }
+  body.theme-ocean {
+    --bg: #e5f7ff; --paper: #ffffff; --ink: #0a3b5c; --muted: #5d9bbf;
+    --line: #2bb3e6; --accent: #00a7e1; --accent-soft: #cdefff; --break-bg: #fff3a8;
+  }
+  body.theme-sunshine {
+    --bg: #fff9d6; --paper: #ffffff; --ink: #5a3a00; --muted: #b58a3a;
+    --line: #ffb547; --accent: #ff8a3d; --accent-soft: #ffe7b3; --break-bg: #ffd6cc;
+  }
+  body.theme-mint {
+    --bg: #e6fbf2; --paper: #ffffff; --ink: #0c4a35; --muted: #5fa68a;
+    --line: #2ed09a; --accent: #15b889; --accent-soft: #c5f3e0; --break-bg: #fff3a8;
+  }
+  body.theme-berry {
+    --bg: #f3ecff; --paper: #ffffff; --ink: #2e1a5c; --muted: #8a7ab5;
+    --line: #a667ff; --accent: #8a3df0; --accent-soft: #e6d6ff; --break-bg: #ffd6f0;
+  }
+  body.theme-tropical {
+    --bg: #e6fbfa; --paper: #ffffff; --ink: #0a3d3a; --muted: #5da6a0;
+    --line: #2dd4c6; --accent: #ff7a5a; --accent-soft: #c8f3ef; --break-bg: #ffe2a8;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-weight: 600; }
+  body { padding: 28px 32px 60px; min-height: 100vh; transition: background-color 0.3s, color 0.3s; }
+
+  /* Toolbar */
+  .toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap;
+    background: var(--paper);
+    border: 2px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    margin-bottom: 18px;
+    box-shadow: 0 4px 0 var(--accent-soft);
+  }
+  .toolbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .toolbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .theme-label { font-family: var(--font-display); font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-right: 6px; font-weight: 600; }
+  .swatches { display: flex; gap: 10px; }
+  .swatch {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.6);
+    cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  }
+  .swatch:hover { transform: scale(1.1); }
+  .swatch.active { transform: scale(1.2); box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink), 0 4px 10px rgba(0,0,0,0.18); }
+  .swatch[data-theme="bubblegum"] { background: linear-gradient(135deg, #ff5d8f 0%, #ffb3cc 100%); }
+  .swatch[data-theme="ocean"]     { background: linear-gradient(135deg, #00a7e1 0%, #7fdbff 100%); }
+  .swatch[data-theme="sunshine"]  { background: linear-gradient(135deg, #ff8a3d 0%, #ffd86b 100%); }
+  .swatch[data-theme="mint"]      { background: linear-gradient(135deg, #15b889 0%, #7feccd 100%); }
+  .swatch[data-theme="berry"]     { background: linear-gradient(135deg, #8a3df0 0%, #d9a8ff 100%); }
+  .swatch[data-theme="tropical"]  { background: linear-gradient(135deg, #ff7a5a 0%, #2dd4c6 100%); }
+
+  .btn {
+    appearance: none;
+    background: var(--paper);
+    color: var(--ink);
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: var(--font-display);
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s, transform 0.1s, box-shadow 0.15s;
+    box-shadow: 0 2px 0 var(--line);
+  }
+  .btn:hover { background: var(--accent-soft); transform: translateY(-1px); box-shadow: 0 3px 0 var(--line); }
+  .btn:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--line); }
+  .btn.primary { background: var(--accent); color: white; border-color: var(--accent); box-shadow: 0 2px 0 rgba(0,0,0,0.15); }
+  .btn.primary:hover { filter: brightness(1.08); background: var(--accent); color: white; }
+  .btn.danger { color: #c53030; border-color: #c53030; box-shadow: 0 2px 0 #c53030; }
+  .btn.danger:hover { background: #c53030; color: white; }
+
+  /* Header */
+  .sheet {
+    background: var(--paper);
+    border: 2px solid var(--line);
+    border-radius: var(--radius);
+    padding: 26px 30px;
+    box-shadow: 0 6px 0 var(--accent-soft);
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 16px;
+    border-bottom: 2px dashed var(--line);
+    margin-bottom: 0;
+  }
+  .header-left, .header-right {
+    flex: 0 0 auto;
+    min-width: 130px;
+  }
+  .header-center {
+    flex: 1 1 auto;
+    text-align: center;
+    min-width: 0;
+    padding: 0 10px;
+  }
+  .header-right { text-align: right; }
+
+  .school-name {
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1.15;
+    color: var(--accent);
+    outline: none;
+    padding: 2px 8px;
+    border-radius: 8px;
+    display: inline-block;
+    min-width: 100px;
+  }
+  .school-name:focus, .editable:focus, .cell-text:focus { background: var(--accent-soft); }
+
+  /* Class box (left) */
+  .class-box {
+    display: block;
+    background: var(--accent-soft);
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 14px;
+    box-shadow: 0 3px 0 var(--line);
+    text-align: left;
+  }
+  .class-box .label {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .class-box .editable {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1.1;
+    outline: none;
+    padding: 1px 4px;
+    border-radius: 6px;
+    min-width: 60px;
+  }
+
+  /* Teacher line (right) */
+  .teacher-line {
+    display: block;
+    text-align: right;
+  }
+  .teacher-line .label {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .teacher-line .editable {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+    min-width: 120px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    outline: none;
+    text-align: right;
+  }
+
+  /* Ghost / placeholder text for empty editable fields */
+  [contenteditable].is-empty:before {
+    content: attr(data-placeholder);
+    color: var(--muted);
+    opacity: 0.55;
+    font-style: italic;
+    font-weight: 500;
+    pointer-events: none;
+  }
+  td.entry-cell .cell-text.is-empty:before {
+    font-size: 13px;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  td.entry-cell:hover .cell-text.is-empty:before,
+  td.entry-cell .cell-text.is-empty:focus:before {
+    opacity: 0.5;
+  }
+  /* In export, keep placeholders visible so the structure reads clearly. */
+  body.exporting [contenteditable].is-empty:before { opacity: 0.6; font-style: normal; }
+  body.exporting td.entry-cell .cell-text.is-empty:before { opacity: 0; }
+
+  /* Grid wrapper */
+  .grid-wrap {
+    margin-top: 0;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  table.timetable {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+    min-width: 900px;
+    margin-top: 14px;
+    font-size: 14px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 2px solid var(--line);
+  }
+
+  table.timetable th, table.timetable td {
+    border-right: 2px solid var(--line);
+    border-bottom: 2px solid var(--line);
+    padding: 8px 10px;
+    text-align: center;
+    vertical-align: middle;
+    position: relative;
+    background: var(--paper);
+    transition: background-color 0.15s;
+  }
+  table.timetable th:last-child, table.timetable td:last-child { border-right: none; }
+  table.timetable tr:last-child td, table.timetable tr:last-child th { border-bottom: none; }
+
+  /* Period header row */
+  .row-timings th {
+    background: var(--paper);
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--muted);
+    padding: 10px 8px;
+    min-width: 100px;
+  }
+  .row-timings th:first-child {
+    background: var(--accent);
+    color: white;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .row-periods th {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 18px;
+    padding: 8px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .row-periods th:first-child {
+    background: var(--accent);
+    color: white;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 12px;
+  }
+
+  /* Day cell (left) */
+  td.day-cell {
+    font-family: var(--font-display);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: 14px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    min-width: 140px;
+    white-space: nowrap;
+  }
+  td.day-cell .editable { display: inline-block; max-width: 100%; }
+
+  /* Body cells */
+  td.entry-cell { min-width: 100px; height: 44px; cursor: text; }
+  td.entry-cell:hover { background: var(--accent-soft); }
+  td.entry-cell .cell-text {
+    display: block;
+    min-height: 24px;
+    padding: 4px 6px;
+    outline: none;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    cursor: text;
+  }
+  td.entry-cell.dragging { opacity: 0.3; }
+  td.entry-cell.drop-target { background: var(--accent); }
+  td.entry-cell.drop-target .cell-text { color: white; }
+
+  /* Break columns: merged cell spans period-label row + all day rows */
+  .break-cell {
+    background: var(--break-bg) !important;
+    color: var(--accent) !important;
+    font-family: var(--font-display);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    vertical-align: middle;
+  }
+  .break-cell .cell-text {
+    font-size: 15px;
+    line-height: 1.2;
+    padding: 6px 4px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  /* Per-column controls in header */
+  .col-controls {
+    display: flex; justify-content: center; gap: 6px;
+    margin-top: 6px;
+  }
+  .col-controls button, .row-controls button, .icon-btn {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s, transform 0.15s;
+  }
+  .col-controls button:hover, .row-controls button:hover, .icon-btn:hover {
+    background: var(--accent); color: var(--paper); border-color: var(--accent);
+    transform: scale(1.1);
+  }
+  .col-controls button.del-col:hover, .row-controls button.del-row:hover {
+    background: #c53030; border-color: #c53030; color: white;
+  }
+  .col-controls button.toggle-break.active {
+    background: var(--accent); color: var(--paper); border-color: var(--accent);
+  }
+
+  /* Row delete button - rendered inside the day cell, top-right */
+  td.day-cell { position: relative; padding-right: 26px; }
+  td.day-cell .row-controls {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  td.day-cell .row-controls button {
+    width: 18px; height: 18px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  td.day-cell .row-controls button:hover {
+    background: #c53030; border-color: #c53030; color: white;
+    transform: scale(1.1);
+  }
+
+  /* Footer hint */
+  .hint {
+    margin-top: 14px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .hint kbd {
+    background: var(--accent-soft);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 1px 5px;
+    font-family: inherit;
+    font-size: 11px;
+  }
+
+  /* Print styles — landscape, full table, balanced proportions, no controls */
+  @media print {
+    @page { size: A4 landscape; margin: 8mm; }
+    html, body { background: white !important; padding: 0; margin: 0; }
+    .toolbar, .hint, .col-controls, .row-controls { display: none !important; }
+    td.day-cell .row-controls { display: none !important; }
+    .sheet { border: 1.5px solid #222; box-shadow: none; padding: 8mm; }
+    .grid-wrap { overflow: visible !important; }
+    table.timetable { min-width: 0 !important; width: 100% !important; font-size: 11px; box-shadow: none; table-layout: fixed; }
+    table.timetable th, table.timetable td { padding: 8px 4px; border-color: #222 !important; }
+    table.timetable td.entry-cell { height: 60px; }
+    table.timetable td.day-cell { height: 60px; padding-right: 8px; }
+    .school-name { font-size: 22px !important; color: #222 !important; }
+    .class-box .editable, .teacher-line .editable { color: #222 !important; font-size: 14px !important; }
+    .row-timings th:first-child, .row-periods th:first-child,
+    td.day-cell, .row-periods th { background: #eee !important; color: #222 !important; }
+    .break-cell { background: #ddd !important; }
+    .break-cell .cell-text { color: #222 !important; }
+    .school-name, .teacher-line .editable { background: transparent !important; }
+  }
+
+  /* When exporting via html2canvas, we add a class to hide controls
+     AND tighten the layout so the export has balanced timetable proportions
+     (taller rows, narrower columns) rather than a stretched widescreen. */
+  body.exporting .toolbar,
+  body.exporting .hint,
+  body.exporting .col-controls,
+  body.exporting .row-controls { display: none !important; }
+  body.exporting .sheet { box-shadow: none; }
+  body.exporting .grid-wrap { overflow: visible !important; }
+
+  /* Export layout: balanced timetable proportions */
+  body.exporting table.timetable { min-width: 0 !important; width: auto !important; }
+  body.exporting .row-timings th { min-width: 78px !important; padding: 10px 6px; }
+  body.exporting .row-timings th:first-child { min-width: 110px !important; }
+  body.exporting .row-periods th { min-width: 78px !important; padding: 10px 6px; }
+  body.exporting .row-periods th:first-child { min-width: 110px !important; }
+  body.exporting td.day-cell { min-width: 130px !important; height: 64px; padding-right: 12px; }
+  body.exporting td.day-cell .row-controls { display: none !important; }
+  body.exporting td.entry-cell { min-width: 78px !important; height: 64px !important; padding: 6px 4px; }
+  body.exporting td.entry-cell .cell-text { padding: 4px 4px; font-size: 14px; }
+  body.exporting .break-cell { width: 100px !important; }
+  body.exporting .break-cell .cell-text { font-size: 14px; line-height: 1.25; }
+  body.exporting .school-name { font-size: 30px !important; }
+</style>
+</head>
+<body class="theme-bubblegum">
+
+  <div class="toolbar" id="toolbar">
+    <div class="toolbar-left">
+      <span class="theme-label">Theme</span>
+      <div class="swatches" id="swatches">
+        <div class="swatch active" data-theme="bubblegum" title="Bubblegum"></div>
+        <div class="swatch" data-theme="ocean"     title="Ocean"></div>
+        <div class="swatch" data-theme="sunshine"  title="Sunshine"></div>
+        <div class="swatch" data-theme="mint"      title="Mint"></div>
+        <div class="swatch" data-theme="berry"     title="Berry"></div>
+        <div class="swatch" data-theme="tropical"  title="Tropical"></div>
+      </div>
+    </div>
+    <div class="toolbar-right">
+      <button class="btn" id="addPeriodBtn">+ Add Period</button>
+      <button class="btn" id="addDayBtn">+ Add Day</button>
+      <button class="btn primary" id="exportPdfBtn">Export PDF</button>
+      <button class="btn primary" id="exportImgBtn">Export Image</button>
+      <button class="btn danger" id="resetBtn">Reset</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="sheet">
+    <div class="header">
+      <div class="header-left">
+        <div class="class-box">
+          <span class="label">Class</span>
+          <span class="editable" contenteditable="true" data-field="className" data-placeholder="Add class"></span>
+        </div>
+      </div>
+      <div class="header-center">
+        <div class="school-name editable" contenteditable="true" data-field="schoolName" data-placeholder="Add school name"></div>
+      </div>
+      <div class="header-right">
+        <div class="teacher-line">
+          <span class="label">Teacher</span>
+          <span class="editable" contenteditable="true" data-field="teacherLine" data-placeholder="Add teacher name"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-wrap">
+      <table class="timetable" id="timetable"></table>
+    </div>
+
+    <div class="hint">
+      Click any cell to edit. Drag an entry onto another cell to swap them. Use <kbd>×</kbd> to delete a row or column, and <kbd>B</kbd> to mark a column as a break (SHORT BREAK, LUNCH BREAK, etc.).
+    </div>
+  </div>
+
+<script>
+/* ----- Data model ----- */
+function emptyPeriods() {
+  return [
+    { timing: "", label: "", isBreak: false },
+    { timing: "", label: "", isBreak: false },
+    { timing: "", label: "", isBreak: false },
+    { timing: "", label: "", isBreak: false },
+    { timing: "", label: "", isBreak: true },
+    { timing: "", label: "", isBreak: false },
+    { timing: "", label: "", isBreak: false },
+    { timing: "", label: "", isBreak: false },
+    { timing: "", label: "", isBreak: true },
+    { timing: "", label: "", isBreak: false },
+    { timing: "", label: "", isBreak: false },
+    { timing: "", label: "", isBreak: false }
+  ];
+}
+const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const DEFAULT_DAY_COUNT = 5; // load Mon–Fri by default; user can add Sat/Sun via toolbar
+
+function defaultDays(periodCount) {
+  return DAY_NAMES.slice(0, DEFAULT_DAY_COUNT).map(name => ({ name, cells: Array(periodCount).fill("") }));
+}
+
+const DEFAULT_STATE = {
+  theme: "bubblegum",
+  schoolName: "",
+  className: "",
+  teacherLine: "",
+  periods: emptyPeriods(),
+  days: defaultDays(12)
+};
+
+const STORAGE_KEY = "timetable.v4";
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return clone(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed.periods || !parsed.days) return clone(DEFAULT_STATE);
+    // Migrate older teacher fields → single teacherLine
+    if (parsed.teacherLine === undefined) {
+      const t = [parsed.teacherTitle, parsed.teacherName].filter(Boolean).join(" ").trim();
+      parsed.teacherLine = t || DEFAULT_STATE.teacherLine;
+      delete parsed.teacherTitle;
+      delete parsed.teacherName;
+    }
+    // Add className for older states
+    if (parsed.className === undefined) parsed.className = DEFAULT_STATE.className;
+    return parsed;
+  } catch (e) {
+    return clone(DEFAULT_STATE);
+  }
+}
+function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+let state = loadState();
+
+/* ----- Theme ----- */
+function applyTheme(name) {
+  document.body.className = "theme-" + name;
+  document.querySelectorAll(".swatch").forEach(s => {
+    s.classList.toggle("active", s.dataset.theme === name);
+  });
+  state.theme = name;
+  saveState();
+}
+
+document.querySelectorAll(".swatch").forEach(s => {
+  s.addEventListener("click", () => applyTheme(s.dataset.theme));
+});
+
+/* ----- Header editing ----- */
+document.querySelectorAll(".header .editable").forEach(el => {
+  el.addEventListener("input", () => {
+    state[el.dataset.field] = el.textContent;
+    saveState();
+  });
+});
+
+/* ----- Render table ----- */
+const tableEl = document.getElementById("timetable");
+
+function render() {
+  // Sync header content
+  document.querySelector("[data-field='schoolName']").textContent = state.schoolName || "";
+  document.querySelector("[data-field='teacherLine']").textContent = state.teacherLine || "";
+  document.querySelector("[data-field='className']").textContent = state.className || "";
+
+  let html = "";
+
+  // Row 1: timings (no thead/tbody — break-cell rowspan needs to cross into day rows)
+  html += "<tr class='row-timings'>";
+  html += "<th>Timings</th>";
+  state.periods.forEach((p, ci) => {
+    html += `<th>
+      <div class="editable" contenteditable="true" data-field="timing" data-col="${ci}" data-placeholder="Add time">${escapeHtml(p.timing)}</div>
+      <div class="col-controls">
+        <button class="toggle-break ${p.isBreak ? "active" : ""}" data-col="${ci}" title="Toggle break column">B</button>
+        <button class="del-col" data-col="${ci}" title="Delete column">×</button>
+      </div>
+    </th>`;
+  });
+  html += "</tr>";
+
+  // Row 2: period labels. A break column merges the period label + all day rows
+  // into one cell via rowspan, so the break text only appears once.
+  html += "<tr class='row-periods'>";
+  html += "<th>DAYS/ PERIODS</th>";
+  state.periods.forEach((p, ci) => {
+    if (p.isBreak) {
+      html += `<th class="break-cell" rowspan="${state.days.length + 1}">
+        <div class="cell-text" contenteditable="true" data-cell-break="${ci}" data-placeholder="Break name">${escapeHtml(p.label)}</div>
+      </th>`;
+    } else {
+      html += `<th><div class="editable" contenteditable="true" data-field="label" data-col="${ci}" data-placeholder="Add label">${escapeHtml(p.label)}</div></th>`;
+    }
+  });
+  html += "</tr>";
+
+  // Day rows. Break columns are skipped here — they're covered by the rowspan above.
+  state.days.forEach((d, ri) => {
+    html += "<tr>";
+    html += `<td class="day-cell">
+      <div class="editable" contenteditable="true" data-field="dayName" data-row="${ri}" data-placeholder="Add day">${escapeHtml(d.name)}</div>
+      <span class="row-controls"><button class="del-row" data-row="${ri}" title="Delete row">×</button></span>
+    </td>`;
+    state.periods.forEach((p, ci) => {
+      if (p.isBreak) return;
+      const val = d.cells[ci] !== undefined ? d.cells[ci] : "";
+      html += `<td class="entry-cell" data-row="${ri}" data-col="${ci}" draggable="true">
+        <div class="cell-text" contenteditable="true" data-placeholder="Add text">${escapeHtml(val)}</div>
+      </td>`;
+    });
+    html += "</tr>";
+  });
+
+  tableEl.innerHTML = html;
+  attachCellHandlers();
+  refreshEmptyStates();
+}
+
+/* Toggle .is-empty on every contenteditable so CSS can show its placeholder. */
+function refreshEmptyStates(root) {
+  const scope = root || document;
+  scope.querySelectorAll("[contenteditable][data-placeholder]").forEach(el => {
+    const empty = el.textContent.replace(/​/g, "").trim() === "";
+    el.classList.toggle("is-empty", empty);
+  });
+}
+
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t && t.matches && t.matches("[contenteditable][data-placeholder]")) {
+    const empty = t.textContent.replace(/​/g, "").trim() === "";
+    t.classList.toggle("is-empty", empty);
+    // Normalize: if user deleted everything, clear any lingering <br> nodes
+    if (empty && t.innerHTML !== "") t.innerHTML = "";
+  }
+});
+
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, ch => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"
+  }[ch]));
+}
+
+/* ----- Cell handlers ----- */
+function attachCellHandlers() {
+  // Editable timings
+  tableEl.querySelectorAll("[data-field='timing']").forEach(el => {
+    el.addEventListener("input", () => {
+      const ci = +el.dataset.col;
+      state.periods[ci].timing = el.textContent;
+      saveState();
+    });
+  });
+  // Editable period labels
+  tableEl.querySelectorAll("[data-field='label']").forEach(el => {
+    el.addEventListener("input", () => {
+      const ci = +el.dataset.col;
+      state.periods[ci].label = el.textContent;
+      saveState();
+    });
+  });
+  // Editable break label inside a break cell
+  tableEl.querySelectorAll("[data-cell-break]").forEach(el => {
+    el.addEventListener("input", () => {
+      const ci = +el.dataset.cellBreak;
+      state.periods[ci].label = el.textContent;
+      saveState();
+    });
+  });
+  // Editable day name
+  tableEl.querySelectorAll("[data-field='dayName']").forEach(el => {
+    el.addEventListener("input", () => {
+      const ri = +el.dataset.row;
+      state.days[ri].name = el.textContent;
+      saveState();
+    });
+  });
+  // Editable normal cells
+  tableEl.querySelectorAll(".entry-cell").forEach(td => {
+    const txt = td.querySelector(".cell-text");
+    txt.addEventListener("input", () => {
+      const ri = +td.dataset.row;
+      const ci = +td.dataset.col;
+      // Ensure cells array is long enough
+      while (state.days[ri].cells.length < state.periods.length) state.days[ri].cells.push("");
+      state.days[ri].cells[ci] = txt.textContent;
+      saveState();
+    });
+    // Drag and drop swap
+    td.addEventListener("dragstart", e => {
+      // Don't initiate drag while editing the contenteditable
+      if (document.activeElement === txt) { e.preventDefault(); return; }
+      td.classList.add("dragging");
+      e.dataTransfer.setData("text/plain", `${td.dataset.row}:${td.dataset.col}`);
+      e.dataTransfer.effectAllowed = "move";
+    });
+    td.addEventListener("dragend", () => td.classList.remove("dragging"));
+    td.addEventListener("dragover", e => { e.preventDefault(); td.classList.add("drop-target"); });
+    td.addEventListener("dragleave", () => td.classList.remove("drop-target"));
+    td.addEventListener("drop", e => {
+      e.preventDefault();
+      td.classList.remove("drop-target");
+      const src = e.dataTransfer.getData("text/plain");
+      if (!src) return;
+      const [sr, sc] = src.split(":").map(Number);
+      const dr = +td.dataset.row;
+      const dc = +td.dataset.col;
+      if (sr === dr && sc === dc) return;
+      const a = state.days[sr].cells[sc] || "";
+      const b = state.days[dr].cells[dc] || "";
+      state.days[sr].cells[sc] = b;
+      state.days[dr].cells[dc] = a;
+      saveState();
+      render();
+    });
+  });
+
+  // Toggle break
+  tableEl.querySelectorAll(".toggle-break").forEach(b => {
+    b.addEventListener("click", () => {
+      const ci = +b.dataset.col;
+      const p = state.periods[ci];
+      p.isBreak = !p.isBreak;
+      if (p.isBreak && !/break/i.test(p.label) && p.label.length < 3) {
+        p.label = "BREAK";
+      }
+      saveState(); render();
+    });
+  });
+
+  // Delete column
+  tableEl.querySelectorAll(".del-col").forEach(b => {
+    b.addEventListener("click", () => {
+      const ci = +b.dataset.col;
+      if (state.periods.length <= 1) return;
+      if (!confirm("Delete this column?")) return;
+      state.periods.splice(ci, 1);
+      state.days.forEach(d => d.cells.splice(ci, 1));
+      saveState(); render();
+    });
+  });
+
+  // Delete row
+  tableEl.querySelectorAll(".del-row").forEach(b => {
+    b.addEventListener("click", () => {
+      const ri = +b.dataset.row;
+      if (state.days.length <= 1) return;
+      if (!confirm("Delete this row?")) return;
+      state.days.splice(ri, 1);
+      saveState(); render();
+    });
+  });
+
+}
+
+/* ----- Add/remove ----- */
+function addPeriod() {
+  state.periods.push({ timing: "", label: "", isBreak: false });
+  state.days.forEach(d => d.cells.push(""));
+  saveState(); render();
+}
+function addDay() {
+  const used = new Set(state.days.map(d => d.name));
+  const next = DAY_NAMES.find(n => !used.has(n)) || "";
+  state.days.push({ name: next, cells: state.periods.map(() => "") });
+  saveState(); render();
+}
+
+document.getElementById("addPeriodBtn").addEventListener("click", addPeriod);
+document.getElementById("addDayBtn").addEventListener("click", addDay);
+
+/* ----- Reset ----- */
+document.getElementById("resetBtn").addEventListener("click", () => {
+  if (!confirm("Reset to the default timetable? This will erase your changes.")) return;
+  state = clone(DEFAULT_STATE);
+  saveState();
+  applyTheme(state.theme);
+  render();
+});
+
+/* ----- Export PDF ----- */
+document.getElementById("exportPdfBtn").addEventListener("click", () => {
+  window.print();
+});
+
+/* ----- Export Image ----- */
+document.getElementById("exportImgBtn").addEventListener("click", async () => {
+  const sheet = document.getElementById("sheet");
+  const tableEl = document.getElementById("timetable");
+  document.body.classList.add("exporting");
+  // Wait a frame so .exporting CSS applies and the table reflows to its natural width
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  // Force the sheet wide enough to contain the table (the grid-wrap is overflow:visible
+  // in export mode, otherwise the table would overflow the sheet's right border).
+  const tableWidth = tableEl.scrollWidth;
+  const sheetPadding = 64; // 30px each side + 2px border each side
+  sheet.style.width = (tableWidth + sheetPadding) + "px";
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  try {
+    const fullWidth = sheet.offsetWidth;
+    const fullHeight = sheet.offsetHeight;
+    const canvas = await html2canvas(sheet, {
+      backgroundColor: getComputedStyle(document.body).backgroundColor,
+      scale: 2,
+      width: fullWidth,
+      height: fullHeight,
+      windowWidth: fullWidth + 50,
+      windowHeight: fullHeight + 50,
+      scrollX: 0,
+      scrollY: 0
+    });
+    const link = document.createElement("a");
+    link.download = `timetable-${new Date().toISOString().slice(0,10)}.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  } catch (err) {
+    alert("Couldn't export image: " + err.message);
+  } finally {
+    sheet.style.width = "";
+    document.body.classList.remove("exporting");
+  }
+});
+
+/* ----- Init ----- */
+applyTheme(state.theme || "bubblegum");
+render();
+</script>
+</body>
+</html>
